@@ -31,6 +31,8 @@
   --school-soft: #e7ecfd;
   --gym: #0d9a72;
   --gym-soft: #dcf4eb;
+  --other: #8a4fd3;
+  --other-soft: #f1e8fc;
   --warn: #c2541b;
   --warn-soft: #fdeee4;
   --shadow: 0 1px 2px rgba(21,28,51,.06), 0 4px 14px rgba(21,28,51,.06);
@@ -41,7 +43,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0d1120; --surface: #161b2d; --fg: #e9edf7; --muted: #8f98b2; --line: #262d45;
     --ink: #e9edf7; --ink-fg: #121729;
-    --school: #8199ff; --school-soft: #1e2752; --gym: #3fd1a3; --gym-soft: #123a2f;
+    --school: #8199ff; --school-soft: #1e2752; --gym: #3fd1a3; --gym-soft: #123a2f; --other: #c39bff; --other-soft: #2e2150;
     --warn: #ff9b62; --warn-soft: #3a2316;
     --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
   }
@@ -49,7 +51,7 @@
 :root[data-theme="dark"] {
   --bg: #0d1120; --surface: #161b2d; --fg: #e9edf7; --muted: #8f98b2; --line: #262d45;
   --ink: #e9edf7; --ink-fg: #121729;
-  --school: #8199ff; --school-soft: #1e2752; --gym: #3fd1a3; --gym-soft: #123a2f;
+  --school: #8199ff; --school-soft: #1e2752; --gym: #3fd1a3; --gym-soft: #123a2f; --other: #c39bff; --other-soft: #2e2150;
   --warn: #ff9b62; --warn-soft: #3a2316;
   --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
 }
@@ -78,7 +80,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .weeknav { display: flex; align-items: center; gap: 8px; }
 .linkbtn { border: 0; background: none; color: var(--school); font-weight: 500; padding: 8px 4px; min-height: 44px; }
 
-.chips { display: flex; gap: 8px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; min-height: 40px;
   font-size: 15px; font-weight: 500; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); border-color: var(--ink); }
@@ -89,7 +91,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .summary .big b { font-size: 28px; color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; margin-inline-end: 6px; }
 .bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; display: flex; }
 .bar span { display: block; height: 100%; transition: width .3s ease; }
-.bar .s { background: var(--school); } .bar .g { background: var(--gym); }
+.bar .s { background: var(--school); } .bar .g { background: var(--gym); } .bar .o { background: var(--other); }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 6px; vertical-align: middle; }
 
@@ -120,6 +122,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .item.done .check svg { opacity: 1; }
 .item[data-cat="school"] { --c: var(--school); --cs: var(--school-soft); }
 .item[data-cat="workout"] { --c: var(--gym); --cs: var(--gym-soft); }
+.item[data-cat="other"] { --c: var(--other); --cs: var(--other-soft); }
 .item-body { flex: 1; min-width: 0; border: 0; background: none; text-align: start; padding-block: 10px; padding-inline: 4px 8px; display: flex; flex-direction: column; gap: 2px; min-height: 48px; justify-content: center; }
 .item-title { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
 .item.done .item-title { text-decoration: line-through; color: var(--muted); }
@@ -167,13 +170,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 textarea.input { min-height: 72px; resize: vertical; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .row2 > * { min-width: 0; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label { border: 1.5px solid var(--line); border-radius: 12px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; color: var(--muted); background: var(--bg); }
 .seg label i { width: 10px; height: 10px; border-radius: 50%; }
 #f-cat-school:checked + label { border-color: var(--school); background: var(--school-soft); color: var(--school); }
 #f-cat-workout:checked + label { border-color: var(--gym); background: var(--gym-soft); color: var(--gym); }
-#f-cat-school:focus-visible + label, #f-cat-workout:focus-visible + label { outline: 2px solid var(--school); outline-offset: 2px; }
+#f-cat-other:checked + label { border-color: var(--other); background: var(--other-soft); color: var(--other); }
+#f-cat-school:focus-visible + label, #f-cat-workout:focus-visible + label, #f-cat-other:focus-visible + label { outline: 2px solid var(--school); outline-offset: 2px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--bg); font-weight: 500; }
 .toggle input { width: 24px; height: 24px; accent-color: var(--school); }
 .actions { display: flex; gap: 10px; margin-top: 4px; }
@@ -231,6 +235,8 @@ textarea.input { min-height: 72px; resize: vertical; }
         <label for="f-cat-school"><i style="background:var(--school)"></i>בית ספר</label>
         <input type="radio" name="cat" id="f-cat-workout" value="workout">
         <label for="f-cat-workout"><i style="background:var(--gym)"></i>אימון</label>
+        <input type="radio" name="cat" id="f-cat-other" value="other">
+        <label for="f-cat-other"><i style="background:var(--other)"></i>אחר</label>
       </div>
     </div>
     <div class="row2">
@@ -267,7 +273,7 @@ textarea.input { min-height: 72px; resize: vertical; }
 
   var KEY = 'shavua.v1';
   var DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-  var CAT = { school: 'בית ספר', workout: 'אימון' };
+  var CAT = { school: 'בית ספר', workout: 'אימון', other: 'אחר' };
   var state = { items: [], seeded: false };
   var ui = { view: 'today', weekOffset: 0, filter: 'all', editing: null, editDate: null };
 
@@ -351,18 +357,18 @@ textarea.input { min-height: 72px; resize: vertical; }
   }
 
   function summaryHtml(dates, label) {
-    var s = 0, sd = 0, g = 0, gd = 0;
+    var s = 0, sd = 0, g = 0, gd = 0, o = 0, od = 0;
     dates.forEach(function (ds) {
       itemsOn(ds).forEach(function (it) {
         var d = isDone(it, ds);
-        if (it.cat === 'school') { s++; if (d) sd++; } else { g++; if (d) gd++; }
+        if (it.cat === 'school') { s++; if (d) sd++; } else if (it.cat === 'workout') { g++; if (d) gd++; } else { o++; if (d) od++; }
       });
     });
-    var total = s + g, done = sd + gd;
-    var pctS = total ? (sd / total * 100) : 0, pctG = total ? (gd / total * 100) : 0;
+    var total = s + g + o, done = sd + gd + od;
+    var pctS = total ? (sd / total * 100) : 0, pctG = total ? (gd / total * 100) : 0, pctO = total ? (od / total * 100) : 0;
     return '<div class="summary"><div class="big"><b>' + done + '/' + total + '</b>' + label + '</div>' +
-      '<div class="bar" role="img" aria-label="' + done + ' מתוך ' + total + ' הושלמו"><span class="s" style="width:' + pctS + '%"></span><span class="g" style="width:' + pctG + '%"></span></div>' +
-      '<div class="legend"><span><i style="background:var(--school)"></i>בית ספר ' + sd + '/' + s + '</span><span><i style="background:var(--gym)"></i>אימונים ' + gd + '/' + g + '</span></div></div>';
+      '<div class="bar" role="img" aria-label="' + done + ' מתוך ' + total + ' הושלמו"><span class="s" style="width:' + pctS + '%"></span><span class="g" style="width:' + pctG + '%"></span><span class="o" style="width:' + pctO + '%"></span></div>' +
+      '<div class="legend"><span><i style="background:var(--school)"></i>בית ספר ' + sd + '/' + s + '</span><span><i style="background:var(--gym)"></i>אימונים ' + gd + '/' + g + '</span>' + (o ? '<span><i style="background:var(--other)"></i>אחר ' + od + '/' + o + '</span>' : '') + '</div></div>';
   }
 
   function bannerHtml() {
@@ -404,7 +410,7 @@ textarea.input { min-height: 72px; resize: vertical; }
       '<button class="iconbtn" type="button" data-act="week-next" aria-label="שבוע הבא"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       '</div></div>' +
       '<div class="chips" role="group" aria-label="סינון">' +
-      [['all', 'הכול'], ['school', 'בית ספר'], ['workout', 'אימונים']].map(function (f) {
+      [['all', 'הכול'], ['school', 'בית ספר'], ['workout', 'אימונים'], ['other', 'אחר']].map(function (f) {
         return '<button class="chip" type="button" data-act="filter" data-f="' + f[0] + '" aria-pressed="' + (ui.filter === f[0]) + '">' + f[1] + '</button>';
       }).join('') + '</div>';
 
@@ -442,7 +448,7 @@ textarea.input { min-height: 72px; resize: vertical; }
     ui.editing = item ? item.id : null; ui.editDate = ds || null;
     $('sheet-title').textContent = item ? 'עריכת משימה' : 'משימה חדשה';
     $('f-title').value = item ? item.title : '';
-    $(item && item.cat === 'workout' ? 'f-cat-workout' : 'f-cat-school').checked = true;
+    $(item && item.cat === 'workout' ? 'f-cat-workout' : item && item.cat === 'other' ? 'f-cat-other' : 'f-cat-school').checked = true;
     $('f-date').value = item ? item.date : (ds || iso(today()));
     $('f-time').value = item ? item.time : '';
     $('f-repeat').checked = item ? !!item.repeat : false;
@@ -465,7 +471,7 @@ textarea.input { min-height: 72px; resize: vertical; }
     if (!title) { $('f-title').focus(); return; }
     var data = {
       title: title,
-      cat: $('f-cat-workout').checked ? 'workout' : 'school',
+      cat: $('f-cat-workout').checked ? 'workout' : $('f-cat-other').checked ? 'other' : 'school',
       date: $('f-date').value || iso(today()),
       time: $('f-time').value || '',
       repeat: $('f-repeat').checked,
