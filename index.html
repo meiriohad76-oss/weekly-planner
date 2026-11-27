@@ -129,6 +129,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .tag { background: var(--cs); color: var(--c); font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
 .time { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--fg); }
+.tag.exam { background: var(--warn-soft); color: var(--warn); }
+.cd { color: var(--warn); font-weight: 600; }
+.item.done .cd { display: none; }
+.exam-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.exam-row:first-child { border-top: 0; }
+.exam-days { flex: none; width: 56px; text-align: center; background: var(--warn-soft); color: var(--warn); border-radius: 12px; padding: 6px 0; line-height: 1.1; }
+.exam-days b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.exam-days span { font-size: 12px; font-weight: 600; }
+.exam-info { flex: 1; min-width: 0; border: 0; background: none; text-align: start; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.exam-info .item-title { font-weight: 600; }
 .rep svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; vertical-align: -2px; }
 .movebtn { border: 0; background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: 13px; border-radius: 10px; padding: 8px 10px; min-height: 40px; margin-inline-end: 6px; flex: none; }
 
@@ -250,6 +260,9 @@ textarea.input { min-height: 72px; resize: vertical; }
         <button type="button" class="cleartime" id="f-cleartime">בלי שעה</button>
       </div>
     </div>
+    <label class="toggle" for="f-exam">מבחן או הגשה (עם ספירה לאחור)
+      <input type="checkbox" id="f-exam">
+    </label>
     <label class="toggle" for="f-repeat">חוזר כל שבוע באותו יום
       <input type="checkbox" id="f-repeat">
     </label>
@@ -322,6 +335,13 @@ textarea.input { min-height: 72px; resize: vertical; }
     if (it.until && ds > it.until) return false;
     return parse(ds).getDay() === parse(it.date).getDay();
   }
+  function daysUntil(ds) { return Math.round((parse(ds) - today()) / 864e5); }
+  function countdown(n) { return n === 0 ? 'היום' : n === 1 ? 'מחר' : n === 2 ? 'בעוד יומיים' : 'בעוד ' + n + ' ימים'; }
+  function upcomingExams() {
+    var t = iso(today()), to = iso(addDays(today(), 30));
+    return state.items.filter(function (it) { return it.exam && !it.repeat && it.date > t && it.date <= to && !isDone(it, it.date); })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : byTime(a, b); });
+  }
   function isDone(it, ds) { return !!(it.done && it.done[ds]); }
   function byTime(a, b) {
     if (a.time && b.time) return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
@@ -344,6 +364,8 @@ textarea.input { min-height: 72px; resize: vertical; }
     opts = opts || {};
     var done = isDone(it, ds);
     var meta = '<span class="tag">' + CAT[it.cat] + '</span>';
+    if (it.exam) meta += '<span class="tag exam">מבחן / הגשה</span>';
+    if (it.exam && !it.repeat) { var dn = daysUntil(ds); if (dn >= 0) meta += '<span class="cd">' + countdown(dn) + '</span>'; }
     if (it.time) meta += '<span class="time">' + esc(it.time) + '</span>';
     if (opts.showDay) meta += '<span>יום ' + DAYS[parse(ds).getDay()] + ' ' + shortDate(parse(ds)) + '</span>';
     if (it.repeat) meta += '<span class="rep">' + ICON_REPEAT + ' כל שבוע</span>';
@@ -381,6 +403,15 @@ textarea.input { min-height: 72px; resize: vertical; }
     $('top').innerHTML = '<div class="top-row"><div><h1>היום</h1><div class="sub">יום ' + DAYS[t.getDay()] + ', ' + longDate(t) + '</div></div></div>';
     var list = itemsOn(ds);
     var html = bannerHtml() + summaryHtml([ds], 'הושלמו היום');
+    var ex = upcomingExams();
+    if (ex.length) {
+      html += '<h2 class="section-title">מבחנים והגשות קרובים</h2><div class="day">' + ex.map(function (it) {
+        var n = daysUntil(it.date), d = parse(it.date);
+        return '<div class="exam-row"><div class="exam-days">' + (n === 1 ? '<b>מחר</b>' : '<b>' + n + '</b><span>ימים</span>') + '</div>' +
+          '<button class="exam-info" type="button" data-act="edit" data-id="' + it.id + '" data-date="' + it.date + '"><span class="item-title">' + esc(it.title) + '</span>' +
+          '<span class="meta"><span>יום ' + DAYS[d.getDay()] + ' ' + shortDate(d) + (it.time ? ', ' + esc(it.time) : '') + '</span></span></button></div>';
+      }).join('') + '</div>';
+    }
     if (list.length) {
       html += '<div class="day"><ul class="items pt">' + list.map(function (it) { return itemRow(it, ds); }).join('') + '</ul></div>';
     } else {
@@ -452,6 +483,7 @@ textarea.input { min-height: 72px; resize: vertical; }
     $('f-date').value = item ? item.date : (ds || iso(today()));
     $('f-time').value = item ? item.time : '';
     $('f-repeat').checked = item ? !!item.repeat : false;
+    $('f-exam').checked = item ? !!item.exam : false;
     $('f-note').value = item ? item.note : '';
     var db = $('delbox');
     if (item) { db.hidden = false; db.innerHTML = '<button type="button" class="btn danger" data-act="ask-del">מחיקה</button>'; }
@@ -475,6 +507,7 @@ textarea.input { min-height: 72px; resize: vertical; }
       date: $('f-date').value || iso(today()),
       time: $('f-time').value || '',
       repeat: $('f-repeat').checked,
+      exam: $('f-exam').checked,
       note: $('f-note').value.trim()
     };
     var it = ui.editing && find(ui.editing);
