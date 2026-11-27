@@ -203,6 +203,10 @@ textarea.input { min-height: 72px; resize: vertical; }
   background: var(--ink); color: var(--ink-fg); padding: 10px 18px; border-radius: 12px; font-weight: 500; opacity: 0; transition: .2s; pointer-events: none; white-space: nowrap; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+.motto { background: linear-gradient(135deg, var(--school-soft), var(--gym-soft)); border-radius: var(--r); padding: 16px 18px; display: flex; gap: 12px; align-items: flex-start; }
+.motto svg { flex: none; width: 22px; height: 22px; fill: var(--school); margin-top: 2px; }
+.motto p { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.45; color: var(--fg); text-wrap: pretty; }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -360,6 +364,68 @@ textarea.input { min-height: 72px; resize: vertical; }
   var ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var ICON_PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 
+  // Daily motivation line, built from today's tasks
+  var MOTTO = {
+    empty: ['יום פנוי! זמן טוב לנוח, לפגוש חברים או לתכנן את מחר.', 'אין משימות היום. גם מנוחה היא חלק מהאימון.', 'יום שקט. אולי הליכה קצרה או קצת קריאה?'],
+    alldone: ['סיימת את כל המשימות של היום! מגיע לך לנוח 🎉', 'הכול בוצע. ככה נראה יום מנצח 🏆', 'וי על הכול להיום. תהיה גאה בעצמך!'],
+    examToday: ['היום: {e}. התכוננת, עכשיו רק לנשום עמוק ולהאמין בעצמך 💪', 'היום: {e}. אתה יודע יותר ממה שנדמה לך. בהצלחה!', 'היום: {e}. ראש רגוע, קריאה איטית של השאלות, ויהיה טוב.'],
+    examTomorrow: ['מחר: {e}. עוד חזרה קצרה היום תעשה את ההבדל.', 'מחר: {e}. תעבור על החומר פעם אחת ותלך לישון מוקדם 😴', 'מחר: {e}. עשרים דקות של חזרה היום שוות שעה מחר בבוקר.'],
+    progress: ['כבר סיימת {d} מתוך {n}. ממשיכים ככה!', '{d} מתוך {n} בכיס. עוד קצת ואתה שם.', 'התחלה מעולה: {d} מתוך {n} הושלמו.'],
+    busy: ['{n} משימות היום. אחת אחת, ובערב תהיה גאה בעצמך.', 'יום עמוס: {n} משימות. תתחיל מהקטנה ביותר והשאר יזרום.', '{n} משימות על הלוח. צעד אחד בכל פעם.'],
+    both: ['יום מלא: גם "{s}" וגם "{w}". גוף חזק, ראש חזק 💪📚', 'אימון מנקה את הראש. מושלם לצד "{s}".', 'היום משלבים: "{w}" לגוף ו"{s}" לראש.'],
+    workout: ['היום באימון: "{w}". האימון הכי קשה הוא זה שעוד לא התחלת.', 'מחכה לך "{w}". כל אימון מקרב אותך למטרה 🏃', '"{w}" היום. גם 10 דקות הן יותר מאפס.'],
+    school: ['היום בלימודים: "{s}". צעד קטן עכשיו חוסך לחץ אחר כך.', '"{s}" מחכה לך. 25 דקות ריכוז והפסקה, וזה מאחוריך.', 'משימה של היום: "{s}". הכי קשה זה להתחיל, אז מתחילים 📚'],
+    other: ['"{o}" על הלוח היום. סמן וי ותרגיש את ההבדל.', 'היום: "{o}". צעד אחד בכל פעם.']
+  };
+  function dayHash(ds) { var h = 0; for (var i = 0; i < ds.length; i++) h = (h * 31 + ds.charCodeAt(i)) >>> 0; return h; }
+  function motto() {
+    var ds = iso(today()), list = itemsOn(ds), n = list.length;
+    var d = list.filter(function (it) { return isDone(it, ds); }).length;
+    var first = function (cat) { for (var i = 0; i < list.length; i++) if (list[i].cat === cat && !isDone(list[i], ds)) return list[i].title; return null; };
+    var exToday = list.filter(function (it) { return it.exam && !isDone(it, ds); })[0];
+    var exTom = upcomingExams().filter(function (it) { return daysUntil(it.date) === 1; })[0];
+    var key, v = { n: n, d: d };
+    if (n && d === n) key = 'alldone';
+    else if (exToday) { key = 'examToday'; v.e = exToday.title; }
+    else if (exTom) { key = 'examTomorrow'; v.e = exTom.title; }
+    else if (!n) key = 'empty';
+    else if (d > 0) key = 'progress';
+    else if (n >= 5) key = 'busy';
+    else {
+      v.s = first('school'); v.w = first('workout'); v.o = first('other');
+      key = v.s && v.w ? 'both' : v.w ? 'workout' : v.s ? 'school' : 'other';
+    }
+    var arr = MOTTO[key], t = arr[dayHash(ds + key) % arr.length];
+    return t.replace(/\{(\w)\}/g, function (_, k) { return esc(v[k] == null ? '' : v[k]); });
+  }
+
+  // Confetti
+  function confetti() {
+    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    var old = document.getElementById('confetti'); if (old) old.remove();
+    var c = document.createElement('canvas'); c.id = 'confetti'; document.body.appendChild(c);
+    var dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight;
+    c.width = W * dpr; c.height = H * dpr; var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    var cs = getComputedStyle(document.documentElement);
+    var cols = ['--school', '--gym', '--other', '--warn'].map(function (k) { return cs.getPropertyValue(k).trim() || '#3656d4'; }).concat(['#ffc83d']);
+    var P = [];
+    for (var i = 0; i < 140; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 1.4, sp = 7 + Math.random() * 9;
+      P.push({ x: W / 2 + (Math.random() - 0.5) * 80, y: H * 0.72, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length] });
+    }
+    var start = performance.now();
+    (function frame(now) {
+      var t = now - start; ctx.clearRect(0, 0, W, H);
+      P.forEach(function (p) {
+        p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t / 2600); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); ctx.restore();
+      });
+      if (t < 2600) requestAnimationFrame(frame); else c.remove();
+    })(start);
+  }
+
   function itemRow(it, ds, opts) {
     opts = opts || {};
     var done = isDone(it, ds);
@@ -402,7 +468,7 @@ textarea.input { min-height: 72px; resize: vertical; }
     var t = today(), ds = iso(t);
     $('top').innerHTML = '<div class="top-row"><div><h1>היום</h1><div class="sub">יום ' + DAYS[t.getDay()] + ', ' + longDate(t) + '</div></div></div>';
     var list = itemsOn(ds);
-    var html = bannerHtml() + summaryHtml([ds], 'הושלמו היום');
+    var html = '<div class="motto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7H6a3 3 0 0 0-3 3v4h5v5h2zm11 0h-4a3 3 0 0 0-3 3v4h5v5h2z"/></svg><p>' + motto() + '</p></div>' + bannerHtml() + summaryHtml([ds], 'הושלמו היום');
     var ex = upcomingExams();
     if (ex.length) {
       html += '<h2 class="section-title">מבחנים והגשות קרובים</h2><div class="day">' + ex.map(function (it) {
@@ -545,8 +611,15 @@ textarea.input { min-height: 72px; resize: vertical; }
       case 'toggle':
         it = find(b.dataset.id); if (!it) return;
         it.done = it.done || {};
-        if (it.done[b.dataset.date]) delete it.done[b.dataset.date]; else it.done[b.dataset.date] = true;
-        save(); render(); break;
+        var nowDone = !it.done[b.dataset.date];
+        if (nowDone) it.done[b.dataset.date] = true; else delete it.done[b.dataset.date];
+        save(); render();
+        if (nowDone) {
+          var tds = iso(today()), tl = itemsOn(tds);
+          if (b.dataset.date === tds && tl.length && tl.every(function (x) { return isDone(x, tds); })) { confetti(); toast('כל המשימות של היום הושלמו! 🎉'); }
+          else if (it.exam) { confetti(); toast('עוד מבחן מאחוריך! 🎉'); }
+        }
+        break;
       case 'edit': it = find(b.dataset.id); if (it) openSheet(it, b.dataset.date); break;
       case 'add': openSheet(null, b.dataset.date); break;
       case 'move': it = find(b.dataset.id); if (!it) return; it.date = iso(today()); save(); render(); toast('הועבר להיום'); break;
