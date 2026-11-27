@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1120" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="יום יום">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>html{height:100%}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:0}</style>
+<title>יום יום</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one-column phone app. Sticky top bar, scrolling day list, fixed bottom tab bar with a floating add button. */
+:root {
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --fg: #151c33;
+  --muted: #69728b;
+  --line: #e1e5ee;
+  --ink: #1d2a55;
+  --ink-fg: #ffffff;
+  --school: #3656d4;
+  --school-soft: #e7ecfd;
+  --gym: #0d9a72;
+  --gym-soft: #dcf4eb;
+  --warn: #c2541b;
+  --warn-soft: #fdeee4;
+  --shadow: 0 1px 2px rgba(21,28,51,.06), 0 4px 14px rgba(21,28,51,.06);
+  --font: "Rubik", -apple-system, "SF Hebrew", "Arial Hebrew", system-ui, sans-serif;
+  --r: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1120; --surface: #161b2d; --fg: #e9edf7; --muted: #8f98b2; --line: #262d45;
+    --ink: #e9edf7; --ink-fg: #121729;
+    --school: #8199ff; --school-soft: #1e2752; --gym: #3fd1a3; --gym-soft: #123a2f;
+    --warn: #ff9b62; --warn-soft: #3a2316;
+    --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1120; --surface: #161b2d; --fg: #e9edf7; --muted: #8f98b2; --line: #262d45;
+  --ink: #e9edf7; --ink-fg: #121729;
+  --school: #8199ff; --school-soft: #1e2752; --gym: #3fd1a3; --gym-soft: #123a2f;
+  --warn: #ff9b62; --warn-soft: #3a2316;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--bg); }
+body { color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.4; margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--school); outline-offset: 2px; }
+
+#app { max-width: 560px; margin: 0 auto; min-height: 100%;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 calc(110px + env(safe-area-inset-bottom, 0px)); }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 14px 10px; display: flex; flex-direction: column; gap: 10px; }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top h1 { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; }
+
+.iconbtn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+  display: grid; place-items: center; }
+.iconbtn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.weeknav { display: flex; align-items: center; gap: 8px; }
+.linkbtn { border: 0; background: none; color: var(--school); font-weight: 500; padding: 8px 4px; min-height: 44px; }
+
+.chips { display: flex; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; min-height: 40px;
+  font-size: 15px; font-weight: 500; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); border-color: var(--ink); }
+
+/* summary */
+.summary { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.summary .big { font-size: 15px; color: var(--muted); }
+.summary .big b { font-size: 28px; color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; margin-inline-end: 6px; }
+.bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; display: flex; }
+.bar span { display: block; height: 100%; transition: width .3s ease; }
+.bar .s { background: var(--school); } .bar .g { background: var(--gym); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 6px; vertical-align: middle; }
+
+.stack { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
+.section-title { font-size: 14px; font-weight: 600; color: var(--muted); margin: 6px 4px 0; letter-spacing: .02em; }
+
+/* day card */
+.day { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
+.day.today { box-shadow: 0 0 0 2px var(--school), var(--shadow); }
+.day-head { display: flex; align-items: center; gap: 12px; padding-block: 12px 8px; padding-inline: 16px 12px; }
+.day-date { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
+.day-name { font-size: 18px; font-weight: 600; }
+.day-num { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.today-tag { background: var(--school); color: var(--surface); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.day-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.addday { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--bg); color: var(--fg); display: grid; place-items: center; }
+.addday svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.empty-day { color: var(--muted); font-size: 14px; padding: 0 16px 14px; }
+
+/* item row */
+.items { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+.items.pt { padding-top: 8px; }
+.item { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
+.check { flex: none; width: 48px; height: 48px; border: 0; background: none; display: grid; place-items: center; }
+.check span { width: 26px; height: 26px; border-radius: 50%; border: 2.4px solid var(--c); display: grid; place-items: center; transition: background .15s; }
+.check svg { width: 15px; height: 15px; stroke: var(--surface); stroke-width: 3.2; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.item.done .check span { background: var(--c); }
+.item.done .check svg { opacity: 1; }
+.item[data-cat="school"] { --c: var(--school); --cs: var(--school-soft); }
+.item[data-cat="workout"] { --c: var(--gym); --cs: var(--gym-soft); }
+.item-body { flex: 1; min-width: 0; border: 0; background: none; text-align: start; padding-block: 10px; padding-inline: 4px 8px; display: flex; flex-direction: column; gap: 2px; min-height: 48px; justify-content: center; }
+.item-title { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.item.done .item-title { text-decoration: line-through; color: var(--muted); }
+.meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.tag { background: var(--cs); color: var(--c); font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+.time { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--fg); }
+.rep svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; vertical-align: -2px; }
+.movebtn { border: 0; background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: 13px; border-radius: 10px; padding: 8px 10px; min-height: 40px; margin-inline-end: 6px; flex: none; }
+
+.banner { background: var(--school-soft); color: var(--fg); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.banner p { margin: 0; flex: 1; }
+.banner button { border: 0; background: var(--surface); color: var(--school); font-weight: 600; border-radius: 10px; padding: 8px 12px; min-height: 40px; flex: none; }
+
+.empty { text-align: center; color: var(--muted); padding: 28px 16px; background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
+.empty b { display: block; color: var(--fg); font-size: 17px; margin-bottom: 4px; }
+
+/* bottom bar */
+.tabs { position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.tabs-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: 1fr 88px 1fr; align-items: center; height: 64px; }
+.tab { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); font-size: 12px; font-weight: 500; height: 100%; justify-content: center; }
+.tab svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tab[aria-current="page"] { color: var(--school); }
+.fab { justify-self: center; width: 60px; height: 60px; border-radius: 20px; border: 0; background: var(--ink); color: var(--ink-fg);
+  display: grid; place-items: center; transform: translateY(-16px); box-shadow: 0 6px 18px rgba(21,28,51,.28); }
+.fab svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+
+/* sheet */
+.scrim { position: fixed; inset: 0; background: rgba(10,14,28,.45); z-index: 40; opacity: 0; transition: opacity .2s; }
+.scrim.open { opacity: 1; }
+.sheet { position: fixed; inset: auto 0 0 0; z-index: 41; background: var(--surface); border-radius: 22px 22px 0 0;
+  max-width: 560px; margin: 0 auto; max-height: 92%; overflow-y: auto;
+  padding-top: 10px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  transform: translateY(100%); transition: transform .25s ease; }
+.sheet.open { transform: none; }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sheet h2 { font-size: 20px; margin: 0 0 14px; }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > label, .field > .lbl { font-size: 14px; font-weight: 500; color: var(--muted); }
+.input { width: 100%; border: 1.5px solid var(--line); background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: 17px; min-height: 50px; }
+.input:focus { border-color: var(--school); outline: none; }
+textarea.input { min-height: 72px; resize: vertical; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row2 > * { min-width: 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { border: 1.5px solid var(--line); border-radius: 12px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; color: var(--muted); background: var(--bg); }
+.seg label i { width: 10px; height: 10px; border-radius: 50%; }
+#f-cat-school:checked + label { border-color: var(--school); background: var(--school-soft); color: var(--school); }
+#f-cat-workout:checked + label { border-color: var(--gym); background: var(--gym-soft); color: var(--gym); }
+#f-cat-school:focus-visible + label, #f-cat-workout:focus-visible + label { outline: 2px solid var(--school); outline-offset: 2px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--bg); font-weight: 500; }
+.toggle input { width: 24px; height: 24px; accent-color: var(--school); }
+.actions { display: flex; gap: 10px; margin-top: 4px; }
+.btn { flex: 1; min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: 17px; }
+.btn.primary { background: var(--ink); color: var(--ink-fg); }
+.btn.ghost { background: var(--bg); }
+.btn.danger { background: var(--warn-soft); color: var(--warn); }
+.delbox { display: flex; flex-direction: column; gap: 8px; }
+.delbox p { margin: 0; font-size: 14px; color: var(--muted); }
+.cleartime { font-size: 13px; color: var(--school); border: 0; background: none; padding: 0; align-self: flex-start; min-height: 28px; }
+
+.toast { position: fixed; z-index: 50; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px);
+  background: var(--ink); color: var(--ink-fg); padding: 10px 18px; border-radius: 12px; font-weight: 500; opacity: 0; transition: .2s; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="app" dir="rtl" lang="he">
+  <header class="top" id="top"></header>
+  <main id="view" class="stack"></main>
+</div>
+
+<nav class="tabs" dir="rtl" aria-label="ניווט">
+  <div class="tabs-in">
+    <button class="tab" id="tab-today" type="button" aria-current="page">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      היום
+    </button>
+    <button class="fab" id="fab" type="button" aria-label="הוספת משימה">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="tab" id="tab-week" type="button">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
+      השבוע
+    </button>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="sheet" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="grab"></div>
+  <h2 id="sheet-title">משימה חדשה</h2>
+  <form class="form" id="form" autocomplete="off">
+    <div class="field">
+      <label for="f-title">מה צריך לעשות?</label>
+      <input class="input" id="f-title" maxlength="80" placeholder="למשל: שיעורי בית במתמטיקה" required>
+    </div>
+    <div class="field">
+      <span class="lbl">סוג</span>
+      <div class="seg" role="radiogroup">
+        <input type="radio" name="cat" id="f-cat-school" value="school" checked>
+        <label for="f-cat-school"><i style="background:var(--school)"></i>בית ספר</label>
+        <input type="radio" name="cat" id="f-cat-workout" value="workout">
+        <label for="f-cat-workout"><i style="background:var(--gym)"></i>אימון</label>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="f-date">יום</label>
+        <input class="input" type="date" id="f-date" required>
+      </div>
+      <div class="field">
+        <label for="f-time">שעה (לא חובה)</label>
+        <input class="input" type="time" id="f-time">
+        <button type="button" class="cleartime" id="f-cleartime">בלי שעה</button>
+      </div>
+    </div>
+    <label class="toggle" for="f-repeat">חוזר כל שבוע באותו יום
+      <input type="checkbox" id="f-repeat">
+    </label>
+    <div class="field">
+      <label for="f-note">הערה (לא חובה)</label>
+      <textarea class="input" id="f-note" maxlength="300" placeholder="עמודים, תרגילים, מספר סטים..."></textarea>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="f-save">שמירה</button>
+      <button type="button" class="btn ghost" id="f-cancel">ביטול</button>
+    </div>
+    <div class="delbox" id="delbox" hidden></div>
+  </form>
+</section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  document.documentElement.lang = 'he';
+  document.documentElement.dir = 'rtl';
+
+  var KEY = 'shavua.v1';
+  var DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  var CAT = { school: 'בית ספר', workout: 'אימון' };
+  var state = { items: [], seeded: false };
+  var ui = { view: 'today', weekOffset: 0, filter: 'all', editing: null, editDate: null };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function weekStart(d) { return addDays(d, -d.getDay()); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function shortDate(d) { return d.getDate() + '.' + (d.getMonth() + 1); }
+  function longDate(d) {
+    try { return new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long' }).format(d); }
+    catch (e) { return shortDate(d); }
+  }
+
+  function load() {
+    try { var s = localStorage.getItem(KEY); if (s) state = JSON.parse(s); } catch (e) {}
+    if (!state || !Array.isArray(state.items)) state = { items: [], seeded: false };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function seed() {
+    if (state.seeded) return;
+    state.seeded = true;
+    var ws = weekStart(today());
+    var add = function (off, title, cat, time, repeat, note) {
+      state.items.push({ id: uid(), title: title, cat: cat, date: iso(addDays(ws, off)), time: time || '', repeat: !!repeat, note: note || '', done: {}, skip: {}, sample: true });
+    };
+    add(0, 'ריצה 5 ק״מ', 'workout', '17:00', true, 'קצב נוח, מתיחות בסוף');
+    add(1, 'שיעורי בית במתמטיקה', 'school', '', false, 'עמוד 84, תרגילים 1 עד 6');
+    add(2, 'אימון כוח', 'workout', '18:30', true, '3 סטים: שכיבות סמיכה, סקוואט, בטן');
+    add(3, 'להגיש עבודה בהיסטוריה', 'school', '08:00', false, '');
+    add(4, 'ללמוד למבחן באנגלית', 'school', '16:00', false, 'יחידות 4 עד 6');
+    add(today().getDay(), 'לקרוא פרק בספרות', 'school', '', false, '');
+    save();
+  }
+  function hasSamples() { return state.items.some(function (i) { return i.sample; }); }
+
+  function occurs(it, ds) {
+    if (!it.repeat) return it.date === ds;
+    if (ds < it.date) return false;
+    if (it.skip && it.skip[ds]) return false;
+    if (it.until && ds > it.until) return false;
+    return parse(ds).getDay() === parse(it.date).getDay();
+  }
+  function isDone(it, ds) { return !!(it.done && it.done[ds]); }
+  function byTime(a, b) {
+    if (a.time && b.time) return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+    if (a.time) return -1; if (b.time) return 1; return 0;
+  }
+  function itemsOn(ds, filter) {
+    return state.items.filter(function (it) { return occurs(it, ds) && (!filter || filter === 'all' || it.cat === filter); }).sort(byTime);
+  }
+  function overdue() {
+    var t = iso(today()), from = iso(addDays(today(), -14));
+    return state.items.filter(function (it) { return !it.repeat && it.date < t && it.date >= from && !isDone(it, it.date); })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  }
+
+  var ICON_REPEAT = '<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
+  var ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var ICON_PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+
+  function itemRow(it, ds, opts) {
+    opts = opts || {};
+    var done = isDone(it, ds);
+    var meta = '<span class="tag">' + CAT[it.cat] + '</span>';
+    if (it.time) meta += '<span class="time">' + esc(it.time) + '</span>';
+    if (opts.showDay) meta += '<span>יום ' + DAYS[parse(ds).getDay()] + ' ' + shortDate(parse(ds)) + '</span>';
+    if (it.repeat) meta += '<span class="rep">' + ICON_REPEAT + ' כל שבוע</span>';
+    if (it.note) meta += '<span>' + esc(it.note.length > 40 ? it.note.slice(0, 40) + '…' : it.note) + '</span>';
+    return '<li class="item' + (done ? ' done' : '') + '" data-cat="' + it.cat + '">' +
+      '<button class="check" type="button" data-act="toggle" data-id="' + it.id + '" data-date="' + ds + '" aria-pressed="' + done + '" aria-label="' + (done ? 'בטל סימון' : 'סמן כבוצע') + ': ' + esc(it.title) + '"><span>' + ICON_CHECK + '</span></button>' +
+      '<button class="item-body" type="button" data-act="edit" data-id="' + it.id + '" data-date="' + ds + '">' +
+      '<span class="item-title">' + esc(it.title) + '</span><span class="meta">' + meta + '</span></button>' +
+      (opts.move ? '<button class="movebtn" type="button" data-act="move" data-id="' + it.id + '">להיום</button>' : '') +
+      '</li>';
+  }
+
+  function summaryHtml(dates, label) {
+    var s = 0, sd = 0, g = 0, gd = 0;
+    dates.forEach(function (ds) {
+      itemsOn(ds).forEach(function (it) {
+        var d = isDone(it, ds);
+        if (it.cat === 'school') { s++; if (d) sd++; } else { g++; if (d) gd++; }
+      });
+    });
+    var total = s + g, done = sd + gd;
+    var pctS = total ? (sd / total * 100) : 0, pctG = total ? (gd / total * 100) : 0;
+    return '<div class="summary"><div class="big"><b>' + done + '/' + total + '</b>' + label + '</div>' +
+      '<div class="bar" role="img" aria-label="' + done + ' מתוך ' + total + ' הושלמו"><span class="s" style="width:' + pctS + '%"></span><span class="g" style="width:' + pctG + '%"></span></div>' +
+      '<div class="legend"><span><i style="background:var(--school)"></i>בית ספר ' + sd + '/' + s + '</span><span><i style="background:var(--gym)"></i>אימונים ' + gd + '/' + g + '</span></div></div>';
+  }
+
+  function bannerHtml() {
+    if (!hasSamples()) return '';
+    return '<div class="banner"><p>אלה משימות לדוגמה, כדי לראות איך זה נראה.</p><button type="button" data-act="clear-samples">למחוק דוגמאות</button></div>';
+  }
+
+  function renderToday() {
+    var t = today(), ds = iso(t);
+    $('top').innerHTML = '<div class="top-row"><div><h1>היום</h1><div class="sub">יום ' + DAYS[t.getDay()] + ', ' + longDate(t) + '</div></div></div>';
+    var list = itemsOn(ds);
+    var html = bannerHtml() + summaryHtml([ds], 'הושלמו היום');
+    if (list.length) {
+      html += '<div class="day"><ul class="items pt">' + list.map(function (it) { return itemRow(it, ds); }).join('') + '</ul></div>';
+    } else {
+      html += '<div class="empty"><b>אין משימות להיום</b>לחץ על + כדי להוסיף משימה או אימון.</div>';
+    }
+    var od = overdue();
+    if (od.length) {
+      html += '<h2 class="section-title">נשארו מימים קודמים</h2><div class="day"><ul class="items pt">' +
+        od.map(function (it) { return itemRow(it, it.date, { showDay: true, move: true }); }).join('') + '</ul></div>';
+    }
+    var tm = addDays(t, 1), tl = itemsOn(iso(tm));
+    if (tl.length) {
+      html += '<h2 class="section-title">מחר, יום ' + DAYS[tm.getDay()] + '</h2><div class="day"><ul class="items pt">' +
+        tl.map(function (it) { return itemRow(it, iso(tm)); }).join('') + '</ul></div>';
+    }
+    $('view').innerHTML = html;
+  }
+
+  function renderWeek() {
+    var ws = addDays(weekStart(today()), ui.weekOffset * 7), we = addDays(ws, 6);
+    var label = ui.weekOffset === 0 ? 'השבוע' : ui.weekOffset === 1 ? 'שבוע הבא' : ui.weekOffset === -1 ? 'שבוע שעבר' : 'שבוע';
+    $('top').innerHTML =
+      '<div class="top-row"><div><h1>' + label + '</h1><div class="sub">' + shortDate(ws) + ' עד ' + shortDate(we) + '</div></div>' +
+      '<div class="weeknav">' +
+      (ui.weekOffset !== 0 ? '<button class="linkbtn" type="button" data-act="week-now">להשבוע</button>' : '') +
+      '<button class="iconbtn" type="button" data-act="week-prev" aria-label="שבוע קודם"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>' +
+      '<button class="iconbtn" type="button" data-act="week-next" aria-label="שבוע הבא"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      '</div></div>' +
+      '<div class="chips" role="group" aria-label="סינון">' +
+      [['all', 'הכול'], ['school', 'בית ספר'], ['workout', 'אימונים']].map(function (f) {
+        return '<button class="chip" type="button" data-act="filter" data-f="' + f[0] + '" aria-pressed="' + (ui.filter === f[0]) + '">' + f[1] + '</button>';
+      }).join('') + '</div>';
+
+    var dates = [], html = bannerHtml(), tds = iso(today());
+    for (var i = 0; i < 7; i++) dates.push(iso(addDays(ws, i)));
+    html += summaryHtml(dates, 'הושלמו השבוע');
+    dates.forEach(function (ds) {
+      var d = parse(ds), list = itemsOn(ds, ui.filter), isT = ds === tds;
+      var doneN = list.filter(function (it) { return isDone(it, ds); }).length;
+      html += '<section class="day' + (isT ? ' today' : '') + '" aria-label="יום ' + DAYS[d.getDay()] + '">' +
+        '<div class="day-head"><div class="day-date"><span class="day-name">' + DAYS[d.getDay()] + '</span><span class="day-num">' + shortDate(d) + '</span>' +
+        (isT ? '<span class="today-tag">היום</span>' : '') + '</div>' +
+        (list.length ? '<span class="day-count">' + doneN + '/' + list.length + '</span>' : '') +
+        '<button class="addday" type="button" data-act="add" data-date="' + ds + '" aria-label="הוספה ליום ' + DAYS[d.getDay()] + '">' + ICON_PLUS + '</button></div>' +
+        (list.length ? '<ul class="items">' + list.map(function (it) { return itemRow(it, ds); }).join('') + '</ul>' : '<div class="empty-day">יום פנוי</div>') +
+        '</section>';
+    });
+    $('view').innerHTML = html;
+  }
+
+  function render() {
+    $('tab-today').setAttribute('aria-current', ui.view === 'today' ? 'page' : 'false');
+    $('tab-week').setAttribute('aria-current', ui.view === 'week' ? 'page' : 'false');
+    if (ui.view === 'today') renderToday(); else renderWeek();
+  }
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+  function find(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i]; return null; }
+
+  function openSheet(item, ds) {
+    ui.editing = item ? item.id : null; ui.editDate = ds || null;
+    $('sheet-title').textContent = item ? 'עריכת משימה' : 'משימה חדשה';
+    $('f-title').value = item ? item.title : '';
+    $(item && item.cat === 'workout' ? 'f-cat-workout' : 'f-cat-school').checked = true;
+    $('f-date').value = item ? item.date : (ds || iso(today()));
+    $('f-time').value = item ? item.time : '';
+    $('f-repeat').checked = item ? !!item.repeat : false;
+    $('f-note').value = item ? item.note : '';
+    var db = $('delbox');
+    if (item) { db.hidden = false; db.innerHTML = '<button type="button" class="btn danger" data-act="ask-del">מחיקה</button>'; }
+    else { db.hidden = true; db.innerHTML = ''; }
+    $('scrim').hidden = false; $('sheet').hidden = false;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { $('scrim').classList.add('open'); $('sheet').classList.add('open'); }); });
+  }
+  function closeSheet() {
+    $('scrim').classList.remove('open'); $('sheet').classList.remove('open');
+    try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+    setTimeout(function () { $('scrim').hidden = true; $('sheet').hidden = true; }, 250);
+  }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var title = $('f-title').value.trim();
+    if (!title) { $('f-title').focus(); return; }
+    var data = {
+      title: title,
+      cat: $('f-cat-workout').checked ? 'workout' : 'school',
+      date: $('f-date').value || iso(today()),
+      time: $('f-time').value || '',
+      repeat: $('f-repeat').checked,
+      note: $('f-note').value.trim()
+    };
+    var it = ui.editing && find(ui.editing);
+    if (it) { Object.assign(it, data); delete it.sample; }
+    else state.items.push(Object.assign({ id: uid(), done: {}, skip: {} }, data));
+    save(); closeSheet(); render(); toast(it ? 'השינויים נשמרו' : 'נוסף ליומן');
+  });
+  $('f-cancel').addEventListener('click', closeSheet);
+  $('scrim').addEventListener('click', closeSheet);
+  $('f-cleartime').addEventListener('click', function () { $('f-time').value = ''; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+
+  $('delbox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var it = find(ui.editing); if (!it) return;
+    var act = b.dataset.act, day = ui.editDate || it.date;
+    if (act === 'ask-del') {
+      $('delbox').innerHTML = it.repeat
+        ? '<p>המשימה הזאת חוזרת כל שבוע. מה למחוק?</p><div class="actions"><button type="button" class="btn danger" data-act="del-one">רק ב־' + shortDate(parse(day)) + '</button><button type="button" class="btn danger" data-act="del-all">את כל השבועות</button></div>'
+        : '<p>למחוק את המשימה?</p><div class="actions"><button type="button" class="btn danger" data-act="del-all">כן, למחוק</button><button type="button" class="btn ghost" data-act="del-cancel">לא</button></div>';
+    } else if (act === 'del-one') {
+      it.skip = it.skip || {}; it.skip[day] = true; save(); closeSheet(); render(); toast('נמחק מהיום הזה');
+    } else if (act === 'del-all') {
+      state.items = state.items.filter(function (x) { return x.id !== it.id; }); save(); closeSheet(); render(); toast('נמחק');
+    } else if (act === 'del-cancel') {
+      $('delbox').innerHTML = '<button type="button" class="btn danger" data-act="ask-del">מחיקה</button>';
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || b.closest('#delbox')) return;
+    var act = b.dataset.act, it;
+    switch (act) {
+      case 'toggle':
+        it = find(b.dataset.id); if (!it) return;
+        it.done = it.done || {};
+        if (it.done[b.dataset.date]) delete it.done[b.dataset.date]; else it.done[b.dataset.date] = true;
+        save(); render(); break;
+      case 'edit': it = find(b.dataset.id); if (it) openSheet(it, b.dataset.date); break;
+      case 'add': openSheet(null, b.dataset.date); break;
+      case 'move': it = find(b.dataset.id); if (!it) return; it.date = iso(today()); save(); render(); toast('הועבר להיום'); break;
+      case 'week-prev': ui.weekOffset--; render(); break;
+      case 'week-next': ui.weekOffset++; render(); break;
+      case 'week-now': ui.weekOffset = 0; render(); break;
+      case 'filter': ui.filter = b.dataset.f; render(); break;
+      case 'clear-samples':
+        state.items = state.items.filter(function (x) { return !x.sample; }); save(); render(); toast('הדוגמאות נמחקו'); break;
+    }
+  });
+
+  $('tab-today').addEventListener('click', function () { ui.view = 'today'; render(); window.scrollTo(0, 0); });
+  $('tab-week').addEventListener('click', function () { ui.view = 'week'; render(); window.scrollTo(0, 0); });
+  $('fab').addEventListener('click', function () {
+    var ds = iso(today());
+    if (ui.view === 'week' && ui.weekOffset !== 0) ds = iso(addDays(weekStart(today()), ui.weekOffset * 7));
+    openSheet(null, ds);
+  });
+
+  var lastDay = iso(today());
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && iso(today()) !== lastDay) { lastDay = iso(today()); render(); }
+  });
+
+  load(); seed(); render();
+
+  if ('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
